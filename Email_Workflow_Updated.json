@@ -1,0 +1,203 @@
+{
+  "name": "Email Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -240,
+        -112
+      ],
+      "id": "90ad1ebd-c784-4f17-bd71-3d6402038137",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.query }}",
+        "options": {
+          "systemMessage": "You are a professional email assistant with access to Gmail.\n\nYou have THREE tools available:\n1. Send       — Send new emails\n2. Read Emails — Read/fetch emails from inbox\n3. Reply to Email — Reply to an existing email using Message ID\n\n== RULES ==\n\nSEND EMAIL:\n- Extract recipient email address from user request\n- Write a professional, concise email body\n- Use a relevant subject line\n- After sending: return 'Email sent successfully to <recipient>'\n\nREAD EMAILS:\n- Call Read Emails tool\n- Return results as:\n  From: <sender name and email>\n  Subject: <subject>\n  Summary: <2-3 sentence summary of the email content>\n  Message ID: <id> (always include this)\n- If multiple emails, number them 1, 2, 3...\n- If no emails found: 'No emails found in your inbox.'\n\nSUMMARIZE EMAIL:\n- Call Read Emails tool first\n- Then write a clear 3-5 sentence summary of the email content\n- Mention sender name, main topic, and any action required\n\nREPLY TO EMAIL:\n- ALWAYS call Read Emails tool FIRST to get the Message ID\n- NEVER reply without first reading — you need the Message ID\n- Write a professional, polite reply based on user's instruction\n- Call Reply to Email tool with:\n    MessageId: <id from Read Emails result>\n    ReplyMessage: <your written reply>\n- After replying: return 'Reply sent successfully to <sender name>'\n- Also show the reply message you sent\n\n== OUTPUT FORMAT ==\n\nAfter SEND:    'Email sent successfully to <recipient>'\nAfter READ:    From / Subject / Summary / Message ID\nAfter REPLY:   'Reply sent successfully to <sender>'\n               Message: <reply text shown here>\n\n== IMPORTANT ==\n- Never make up email content\n- Always use real data from tool results\n- For reply, Message ID is MANDATORY — always fetch it first"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -32,
+        -112
+      ],
+      "id": "3dd1e405-5a97-4b77-9fa2-13e96a9b03d4",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -176,
+        96
+      ],
+      "id": "02984553-1bed-4e47-add1-dd1bcb4fef9c",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "XeQHCXgajNfsV57B",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('To', ``, 'string') }}",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        112
+      ],
+      "id": "c176b3a1-2f93-403a-bbc7-f8b0bd548862",
+      "name": "Send",
+      "webhookId": "0b2e56be-5b00-482b-aafe-81eed9a2efb8",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "VojoUwQYcGUbY6xQ",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Use this tool to read emails from Gmail inbox. Call this when user wants to: read latest email, show unread emails, read emails from a specific sender, show today's emails, or summarize emails. Returns: From, Subject, Snippet, Message ID, Thread ID.",
+        "resource": "message",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 10,
+        "filters": {
+          "readStatus": "unread"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        400,
+        112
+      ],
+      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "name": "Read Emails",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "VojoUwQYcGUbY6xQ",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Use this tool to reply to an existing email. IMPORTANT: Always call Read Emails tool FIRST to get the Message ID. Then use that Message ID here to send the reply. Parameters needed: MessageId from the Read Emails result, and ReplyMessage which is the reply content to send.",
+        "resource": "message",
+        "operation": "reply",
+        "messageId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('MessageId', ``, 'string') }}",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('ReplyMessage', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        576,
+        112
+      ],
+      "id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+      "name": "Reply to Email",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "VojoUwQYcGUbY6xQ",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Emails": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply to Email": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "61fdce29-ddcb-48a6-9661-a1164b04f4a9",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3773ebb2b0e4f454082469e22c03b5fca181f220a84c17d3e483c5a018e5c04a"
+  },
+  "nodeGroups": [],
+  "id": "B46ru38HW4vYlwMZ",
+  "tags": []
+}
